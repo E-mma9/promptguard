@@ -10,6 +10,12 @@ promptguard/
 
 Dit is een interne app — geen marketingsite, geen publieke landingspagina. `/` redirect direct naar `/login`.
 
+## Demo
+
+Korte opname (1280×720) van de echte extensie. ChatGPT, Claude en Gemini geven zonder account geen composer, dus de video gebruikt lokale harnesses op die hostnamen. De extensie, de banner, **Anonimiseer en verstuur** en het dashboard zijn live.
+
+[promptguard-live-demo.mp4](docs/demo/promptguard-live-demo.mp4)
+
 > 📦 **Het prototype opzetten?** Volg de complete stap-voor-stap gids:
 > **[SETUP.md](SETUP.md)** — van lege Proxmox-server tot werkende detectie.
 

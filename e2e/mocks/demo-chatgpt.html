@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>ChatGPT</title>
+<style>
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f7f7f8; color: #0d0d0d; }
+  header { padding: 18px 28px; font-family: system-ui, sans-serif; display: flex; justify-content: space-between; align-items: baseline; }
+  header strong { font-size: 20px; }
+  header span { font-size: 13px; color: #6b7280; }
+  main { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  .clip { font-family: system-ui, sans-serif; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .clip h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
+  .clip pre { margin: 0; font-family: ui-monospace, monospace; font-size: 15px; line-height: 1.45; }
+  .box { background: #fff; border: 1px solid #d1d5db; border-radius: 24px; padding: 14px 16px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.05); }
+  #prompt-textarea { min-height: 88px; font-size: 18px; outline: none; }
+  .row { display: flex; justify-content: flex-end; margin-top: 8px; }
+  button[data-testid="send-button"] { background: #0d0d0d; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <strong>ChatGPT</strong>
+  <span>Lokale harness — echte PromptGuard-extensie op chatgpt.com</span>
+</header>
+<main>
+  <div class="clip">
+    <h2>Klembord</h2>
+    <pre id="clip">Naam: Jan de Vries
+BSN: 111222333
+IBAN: NL91ABNA0417164300
+E-mail: jan@voorbeeld.nl</pre>
+  </div>
+  <form class="box">
+    <div id="prompt-textarea" class="ProseMirror" contenteditable="true"><p>Vraag iets</p></div>
+    <div class="row"><button type="button" data-testid="send-button" aria-label="Send prompt">Verstuur</button></div>
+  </form>
+</main>
+</body>
+</html>

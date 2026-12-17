@@ -35,7 +35,7 @@ Bij waarschuwen of blokkeren wordt de drop/change in de capture-fase tegengehoud
 
 De knop heet “Anonimiseer en verstuur”. Waarden worden vervangen door stabiele tokens zoals `[BSN-1]`, niet door verzonnen maar checksum-geldige nummers. Een geldig nep-BSN zou opnieuw gedetecteerd worden en op een echt nummer lijken.
 
-Dezelfde waarde in hetzelfde gesprek (tool + pad) krijgt hetzelfde token. De tabel staat in `sessionStorage` van het tabblad en wordt niet gesynchroniseerd en niet geüpload. Heuristieken zonder één waarde (loonstrook, contract, zorg, broncode) blijven staan; de banner dekt ze nog wel.
+Dezelfde waarde in hetzelfde document (tool + pad) krijgt hetzelfde token. De tabel staat alleen in het geïsoleerde content-script, niet in `sessionStorage` van de pagina: die opslag kan de AI-site zelf uitlezen. Heuristieken zonder één waarde (loonstrook, contract, zorg, broncode) blijven staan; de banner dekt ze nog wel.
 
 ## 5. Beleid en eigen regels
 

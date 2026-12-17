@@ -277,13 +277,18 @@
     return (matches || []).some((m) => m && m.end > m.start && !Pseudo.SKIP.has(m.type) && (m.end - m.start) <= 180);
   }
 
+  // The map lives in this content-script world only. Page sessionStorage is
+  // readable by the AI site, so the original values must not be written there.
+  const pseudoMaps = new Map();
   function pseudonymise(text, matches) {
     if (!Pseudo) return { text, replaced: 0 };
     const key = Pseudo.conversationKey(tool, location.pathname);
-    const store = Pseudo.loadStore(window.sessionStorage, key);
-    const result = Pseudo.apply(text, matches, store);
-    Pseudo.saveStore(window.sessionStorage, key, store);
-    return result;
+    let store = pseudoMaps.get(key);
+    if (!store) {
+      store = Pseudo.emptyStore();
+      pseudoMaps.set(key, store);
+    }
+    return Pseudo.apply(text, matches, store);
   }
 
   const lastSignature = new WeakMap();

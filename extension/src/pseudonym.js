@@ -2,8 +2,9 @@
  * PromptGuard — local, consistent pseudonymisation.
  *
  * Replaces detected spans with stable tokens such as [BSN-1]. The same value
- * in one conversation always gets the same token. The map lives in
- * sessionStorage for the tab only and is never sent anywhere.
+ * in one conversation always gets the same token. Keep the map in the
+ * extension's isolated world, never in the page's sessionStorage (the site
+ * can read that). The map is never sent anywhere.
  *
  * Tokens are used instead of fictitious-but-valid BSN/IBAN values: a checksum-
  * valid stand-in would be detected again and could be mistaken for a real

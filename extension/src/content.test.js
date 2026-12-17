@@ -152,6 +152,12 @@ console.log('[pseudonymise — consistent local tokens, then no raw value]');
   assert(after.includes('[BSN-1]'), 'BSN replaced with [BSN-1]');
   assert(after.includes('[IBAN-1]'), 'IBAN replaced with [IBAN-1]');
   assert(!after.includes('111222333'), 'raw BSN gone from the composer');
+  let stored = '';
+  for (let i = 0; i < window.sessionStorage.length; i++) {
+    const key = window.sessionStorage.key(i);
+    stored += key + '=' + window.sessionStorage.getItem(key);
+  }
+  assert(!stored.includes('111222333'), 'raw BSN is not in page sessionStorage');
   assert(!after.includes('NL91ABNA0417164300'), 'raw IBAN gone from the composer');
   const leaked = sent.some((m) => m && m.kind === 'detection' && JSON.stringify(m.payload).includes('111222333'));
   assert(!leaked, 'no detection payload contains the BSN');

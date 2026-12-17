@@ -5,6 +5,7 @@ import { consumeRateLimit, isRateLimited, penalizeRateLimit } from '@/lib/rateli
 import { clientIp } from '@/lib/request';
 import { auditLog } from '@/lib/audit';
 import { purgeExpiredIfDue } from '@/lib/retention';
+import { eventCarriesPrompt } from '@/lib/ingestGuard';
 
 const ALLOWED_TOOLS = new Set([
   'chatgpt', 'chatgpt-work',
@@ -23,11 +24,6 @@ const ALLOWED_TYPES = new Set([
   'creditcard', 'api-key', 'loonstrook', 'contract', 'nl-system', 'source-code',
   'zorg', 'digid-bsn', 'naam', 'geboortedatum', 'bestand',
 ]);
-const FORBIDDEN_KEYS = new Set([
-  'text', 'prompt', 'content', 'snippet', 'message', 'file', 'filename', 'raw',
-  'value', 'matches', 'match', 'pseudonym', 'body', 'document',
-]);
-
 // Per-org rate limit: 60 requests/minute, persisted across serverless instances.
 const ORG_MAX_PER_MINUTE = 60;
 
@@ -143,7 +139,7 @@ export async function POST(req: NextRequest) {
 
   const rows = events
     .filter((e) => {
-      if (!eventLooksLikePrompt(e)) return true;
+      if (!eventCarriesPrompt(e)) return true;
       auditLog({ type: 'ingest.rejected.payload', orgId: org.id, ipAddress: ip, userAgent, details: { reason: 'forbidden_field' } });
       return false;
     })
@@ -158,14 +154,6 @@ export async function POST(req: NextRequest) {
   await purgeExpiredIfDue();
 
   return NextResponse.json({ ok: true, accepted: rows.length }, { headers: corsHeaders });
-}
-
-function eventLooksLikePrompt(event: IngestEvent): boolean {
-  for (const [key, value] of Object.entries(event)) {
-    if (FORBIDDEN_KEYS.has(key.toLowerCase())) return true;
-    if (typeof value === 'string' && value.length > 300) return true;
-  }
-  return false;
 }
 
 function normaliseEvent(

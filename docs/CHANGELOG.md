@@ -6,7 +6,8 @@
 - Composer-hooks voor contenteditable/ProseMirror en de verzendknop, naast plakken en Enter. Open shadow roots worden meegenomen.
 - Varianten voor team/enterprise/workspace, afgeleid uit de paginakop.
 - Lokale scan van pdf, docx, xlsx, csv en txt. Mislukte extractie waarschuwt of blokkeert als document.
-- Knop “Anonimiseer en verstuur” met stabiele tokens per gesprek, alleen in het tabblad.
+- Knop “Anonimiseer en verstuur” met stabiele tokens per gesprek. De tabel staat in het content-script, niet in de sessionStorage van de pagina.
+- Ingest weigert onbekende velden en geneste prompt-achtige sleutels. Ze worden niet gelogd.
 - Beleid per tool en eigen regels, gesynchroniseerd vanaf het dashboard en overrulebaar via managed storage.
 - Namen, e-mail, telefoon en geboortedatum. Telefoon-false-positive op de cijferstaart van een IBAN dichtgezet.
 - Payload-allowlist in de content script én de service worker.

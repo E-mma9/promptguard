@@ -1,0 +1,60 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extension unit tests
+        working-directory: extension
+        run: |
+          npm ci
+          npm test
+      - name: Dashboard policy checks
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Stack
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_PASSWORD=e2e-postgres-password
+          SESSION_SECRET=e2e-session-secret-must-be-32-characters-min
+          SESSION_COOKIE_SECURE=false
+          NEXT_PUBLIC_APP_URL=http://127.0.0.1:8080
+          SITE_ADDRESS=:80
+          HTTP_PORT=8080
+          CRON_SECRET=e2e-cron-secret-value
+          EOF
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/login >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs app
+          exit 1
+      - name: End-to-end
+        run: xvfb-run --auto-servernum npx playwright test
+        env:
+          DASHBOARD_URL: http://127.0.0.1:8080

@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
+    "test": "tsx lib/policy.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -1,0 +1,5 @@
+Contact: mailto:security@promptguard.nl
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: nl, en
+Policy: https://promptguard.nl/security
+Canonical: https://promptguard.nl/.well-known/security.txt

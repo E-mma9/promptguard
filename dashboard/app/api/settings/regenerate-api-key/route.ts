@@ -3,8 +3,10 @@ import { getCurrentUser, generateApiKey } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { clientIp } from '@/lib/request';
 import { auditLog } from '@/lib/audit';
+import { isSameOrigin } from '@/lib/csrf';
 
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const ip = clientIp(req);
   const userAgent = req.headers.get('user-agent') ?? undefined;
 
@@ -25,7 +27,11 @@ export async function POST(req: NextRequest) {
   const newKey = generateApiKey();
   await prisma.organization.update({
     where: { id: user.orgId },
-    data: { apiKey: newKey },
+    data: {
+      apiKey: newKey,
+      apiKeyPrevious: user.org.apiKey,
+      apiKeyRotatedAt: new Date(),
+    },
   });
 
   auditLog({

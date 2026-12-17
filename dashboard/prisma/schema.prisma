@@ -21,11 +21,20 @@ model Organization {
   id        String   @id @default(cuid())
   name      String
   apiKey    String   @unique
+  // Previous key stays valid for 24 hours so a rotation does not drop every
+  // browser at once. Null when the key has never been rotated.
+  apiKeyPrevious   String?   @unique
+  apiKeyRotatedAt  DateTime?
+  // Detection metadata retention. Enforced by /api/cron/cleanup and an
+  // hourly sweep on ingest. Default 365 days (AVG storage limitation).
+  retentionDays    Int       @default(365)
   createdAt DateTime @default(now())
 
-  users      User[]
-  teams      Team[]
-  detections Detection[]
+  users       User[]
+  teams       Team[]
+  detections  Detection[]
+  toolPolicies ToolPolicy[]
+  customRules CustomRule[]
 }
 
 model User {
@@ -117,4 +126,35 @@ model AuditLog {
 
   @@index([orgId, createdAt])
   @@index([type])
+}
+
+// Per-tool override. mode/uploads "inherit" is not stored: absence means the
+// organisation-wide extension mode applies.
+model ToolPolicy {
+  id      String @id @default(cuid())
+  orgId   String
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  tool    String
+  mode    String @default("inherit") // inherit | monitor | warn | block | off
+  uploads String @default("inherit") // inherit | allow | warn | block
+
+  @@unique([orgId, tool])
+  @@index([orgId])
+}
+
+// Admin-defined detectors. The pattern is configuration, not prompt content.
+// publicId is what the extension reports in counts (r_ + hex), never the match.
+model CustomRule {
+  id        String   @id @default(cuid())
+  publicId  String   @unique
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name      String
+  kind      String // regex | wordlist
+  pattern   String
+  severity  String   @default("medium")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([orgId])
 }

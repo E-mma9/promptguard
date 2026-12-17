@@ -34,6 +34,16 @@
       "title": "Extension actief",
       "description": "Set to false to temporarily disable detection without uninstalling.",
       "type": "boolean"
+    },
+    "toolPolicy": {
+      "title": "Beleid per AI-tool",
+      "description": "JSON object keyed by tool id (chatgpt, chatgpt-work, claude, claude-team, gemini, gemini-workspace, copilot, copilot-m365, mistral, mistral-team, perplexity, perplexity-enterprise, you). Each value is {\"mode\":\"inherit|monitor|warn|block|off\",\"uploads\":\"inherit|allow|warn|block\"}. Overrides the dashboard policy for the keys that are set.",
+      "type": "string"
+    },
+    "customRules": {
+      "title": "Eigen detectieregels",
+      "description": "JSON array of {\"id\":\"r_\"+hex,\"kind\":\"regex|wordlist\",\"pattern\":\"...\",\"severity\":\"high|medium|low\",\"enabled\":true}. When set, replaces the rules synced from the dashboard. Patterns stay on the device; matches are counted, never uploaded.",
+      "type": "string"
     }
   }
 }

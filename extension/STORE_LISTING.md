@@ -39,7 +39,7 @@ HOW IT WORKS
 1. Install the extension and configure your dashboard URL and API key (set by your IT administrator).
 2. Browse and work normally. When you submit a message to a supported AI tool, PromptGuard inspects it locally.
 3. If sensitive data patterns are detected, PromptGuard can warn you, log the event, or block the submission — depending on the policy set by your organisation.
-4. Aggregated metadata (data category, severity, tool used) is sent to your private PromptGuard dashboard. No prompt content is ever transmitted.
+4. Aggregated metadata (data category, severity, tool used) is sent to your private PromptGuard dashboard. Prompt text is read only in memory, in the browser, and is never transmitted.
 
 
 WHAT IS DETECTED
@@ -79,7 +79,7 @@ PRIVACY BY DESIGN
 • All detection happens locally in your browser — no prompt text ever leaves your device.
 • Only metadata is transmitted: which category of sensitive data was found, how many items, severity level, which AI tool, and a timestamp.
 • No cookies, no cross-site tracking, no third-party analytics.
-• The extension never reads, stores or transmits prompt content, passwords, documents or any other personal input.
+• The extension reads prompt text and supported uploads (PDF, DOCX, XLSX, CSV) in memory, on the device, in order to classify them. It does not store that text and it does not transmit it. An optional “Anonimiseer en verstuur” action replaces values with tokens such as [BSN-1] before the site sends the message. The token map stays in the tab.
 • Data is never sold to third parties.
 • Designed in line with the data-minimisation principles of the EU GDPR (AVG) and the design principles of NEN 7510 and ISO 27001. Dashboard hosting in the EU (Frankfurt) only.
 
@@ -182,7 +182,7 @@ When filling in the "Privacy practices" section of the Chrome Web Store Develope
 | Location | No | |
 | Web history | No | |
 | User activity | Yes | Detection events (category, severity, tool, timestamp) |
-| Website content | No | Content is inspected locally, never stored or sent |
+| Website content | Yes — processed locally only | Prompt text and supported files are inspected in memory to classify them. The text is not stored and not transmitted. Declare this under core functionality, not under sharing. |
 
 ### How is data used?
 
@@ -219,4 +219,16 @@ Provide these justifications when the store asks why each permission is needed:
 
 ---
 
-*Last updated: 2026-05-17*
+## Remaining steps before you submit (do not submit from CI)
+
+1. Developer account at https://chrome.google.com/webstore/devconsole ($5, one time).
+2. Host the privacy policy at a public HTTPS URL. The dashboard page is `/privacy`.
+3. Replace `promptguard@local.dev` in `manifest.json` `browser_specific_settings.gecko.id` with the Firefox add-on id you register, if you also publish to Firefox.
+4. Zip `extension/` without `node_modules`, tests, or `package.json` dev files. See `docs/CHROME_WEB_STORE.md`.
+5. Upload the five screenshots described above. They are not generated in the repo.
+6. Paste the permission justifications from this file.
+7. Wait for review. Do not mark the listing as public until the dashboard URL in the privacy policy matches production.
+
+Firefox 128+ loads this same Manifest V3 package (service worker plus `scripts` fallback, gecko id, strict_min_version 128).
+
+*Last updated: 2026-12-17*

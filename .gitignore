@@ -51,6 +51,9 @@ next-env.d.ts
 # Misc temp
 .temp/
 .cache/
+test-results/
+playwright-report/
+blob-report/
 
 # Accidental nested clone
 /promptguard/

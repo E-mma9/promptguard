@@ -13,6 +13,7 @@ const NAV = [
   { href: '/dashboard/reports', label: 'Rapportages', icon: IconReport },
   { href: '/dashboard/audit', label: 'Audit-log', icon: IconAudit },
   { href: '/dashboard/deploy', label: 'Uitrol via IT', icon: IconDownload },
+  { href: '/dashboard/beleid', label: 'Beleid', icon: IconShield },
   { href: '/dashboard/settings', label: 'Instellingen', icon: IconCog },
 ];
 

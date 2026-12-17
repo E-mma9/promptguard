@@ -15,6 +15,9 @@ const TYPE_LABELS: Record<string, string> = {
   'api.report.exported': 'Rapport geëxporteerd',
   'api.apikey.regenerated': 'API-key opnieuw gegenereerd',
   'access.denied': 'Toegang geweigerd',
+  'policy.updated': 'Beleid bijgewerkt',
+  'ingest.rejected.payload': 'Ingest geweigerd (verboden veld)',
+  'retention.purge': 'Bewaartermijn opgeschoond',
 };
 
 // Event types that signal a failed or blocked action — shown with a warning tint.
@@ -23,6 +26,7 @@ const ALERT_TYPES = new Set([
   'auth.login.rate_limited',
   'api.ingest.rate_limited',
   'access.denied',
+  'ingest.rejected.payload',
 ]);
 
 export default async function AuditPage() {

@@ -74,7 +74,7 @@ export default function DpaPage() {
             <ul className="mt-3 list-disc list-inside space-y-1 text-gray-700">
               <li><strong>Aard:</strong> opslaan en verwerken van aggregaat-metadata over detection events.</li>
               <li><strong>Doel:</strong> de Verwerkingsverantwoordelijke voorzien van inzicht in welke datacategorieën medewerkers invoeren in publieke AI-tools.</li>
-              <li><strong>Duur:</strong> voor de duur van het abonnement, plus maximaal 30 dagen retentie na beëindiging.</li>
+              <li><strong>Duur:</strong> voor de duur van het abonnement. Detection-metadata wordt standaard 12 maanden bewaard (instelbaar, 30 dagen tot 10 jaar) en daarna verwijderd. Na beëindiging volgt verwijdering binnen 30 dagen.</li>
             </ul>
           </section>
 
@@ -159,6 +159,11 @@ export default function DpaPage() {
             <h2 className="text-xl font-semibold text-gray-900">
               8. Aansprakelijkheid
             </h2>
+            <p className="mt-3 text-gray-700">
+              PromptGuard is een aanvullende detectie-assistent en geeft geen garantie
+              dat elke gevoelige invoer wordt herkend. De Verwerkingsverantwoordelijke
+              blijft verantwoordelijk voor instructie van medewerkers.
+            </p>
             <p className="mt-3 text-gray-700">
               De aansprakelijkheid van de Verwerker onder deze DPA is gemaximeerd
               conform de aansprakelijkheidsregeling in de hoofdovereenkomst /

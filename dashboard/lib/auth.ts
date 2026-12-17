@@ -100,8 +100,15 @@ export async function authenticateApiKey(authHeader: string | null) {
   if (!match) return null;
   const apiKey = match[1].trim();
   if (!apiKey) return null;
-  const org = await prisma.organization.findUnique({ where: { apiKey } });
-  return org;
+  const current = await prisma.organization.findUnique({ where: { apiKey } });
+  if (current) return current;
+  // 24-hour grace so a rotation does not drop telemetry from every browser
+  // before IT has pushed the new key.
+  const previous = await prisma.organization.findUnique({ where: { apiKeyPrevious: apiKey } });
+  if (!previous?.apiKeyRotatedAt) return null;
+  const age = Date.now() - previous.apiKeyRotatedAt.getTime();
+  if (age > 24 * 60 * 60 * 1000) return null;
+  return previous;
 }
 
 export function generateApiKey(): string {

@@ -190,7 +190,7 @@ Content-Type: application/json
               </li>
               <li>
                 <strong>Wachtwoorden:</strong> bcrypt (cost 12). Sessies via signed
-                JWT in HttpOnly + Secure + SameSite=Lax cookies (jose, HS256).
+                JWT in HttpOnly + Secure + SameSite=Strict cookies (jose, HS256, 8 uur).
               </li>
               <li>
                 <strong>Rate-limiting:</strong> 60 requests/minuut per organisatie op
@@ -201,9 +201,10 @@ Content-Type: application/json
                 van administratieve handelingen.
               </li>
               <li>
-                <strong>Data-retentie:</strong> detection events worden bewaard zolang
-                de klant gebruik maakt van de dienst. Bij beëindiging worden alle
-                klantgegevens binnen 30 dagen verwijderd.
+                <strong>Data-retentie:</strong> detection-metadata wordt standaard 12
+                maanden bewaard en daarna verwijderd (<code className="bg-gray-100 px-1 rounded">/api/cron/cleanup</code>,
+                plus een uurlijkse sweep). Een geroteerde API-key blijft 24 uur geldig.
+                Bij beëindiging worden alle klantgegevens binnen 30 dagen verwijderd.
               </li>
             </ul>
           </section>
@@ -240,8 +241,10 @@ Content-Type: application/json
               >
                 security@promptguard.nl
               </a>
-              . Wij bevestigen ontvangst binnen 2 werkdagen en houden u op de hoogte
-              van de afhandeling. Coordinated disclosure conform NCSC-richtlijnen.
+              . Wij bevestigen ontvangst binnen 5 werkdagen. Geen juridische stappen
+              als u geen data steelt, de dienst niet verstoort en de melding
+              vertrouwelijk houdt tot een fix beschikbaar is. Coordinated disclosure
+              conform de NCSC-richtlijn. Zie ook <code className="bg-gray-100 px-1 rounded">/.well-known/security.txt</code>.
             </p>
           </section>
         </div>

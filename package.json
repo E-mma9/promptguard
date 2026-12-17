@@ -1,0 +1,12 @@
+{
+  "name": "promptguard",
+  "private": true,
+  "scripts": {
+    "test:unit": "npm test --prefix extension && npm test --prefix dashboard",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

@@ -191,7 +191,7 @@
     btw: 'BTW-nummer', postcode: 'postcode', 'phone-nl': 'telefoonnummer', email: 'e-mailadres',
     creditcard: 'creditcardnummer', 'api-key': 'API-key', loonstrook: 'salarisgegevens',
     contract: 'contracttekst', 'nl-system': 'NL-systeem export', 'source-code': 'broncode',
-    zorg: 'zorgdata', naam: 'naam', geboortedatum: 'geboortedatum', bestand: 'document',
+    zorg: 'zorgdata', naam: 'naam', geboortedatum: 'geboortedatum', bestand: 'bestand niet volledig leesbaar',
     'digid-bsn': 'DigiD met BSN',
   };
 
@@ -238,25 +238,24 @@
 
     const safeSeverity = ['high', 'medium', 'low'].includes(result.highest) ? result.highest : 'low';
     const safeTotal = Number(result.total) || 0;
-    const sevLabel = safeSeverity === 'high' ? 'kritiek' : safeSeverity === 'medium' ? 'gevoelig' : 'lage prioriteit';
     const dismissLabel = actions.dismissLabel || 'Annuleren';
 
     const buttons = [];
     buttons.push('<button class="pg-btn pg-btn-dismiss" type="button">' + escapeHtml(dismissLabel) + '</button>');
     if (actions.anonymise) {
-      buttons.push('<button class="pg-btn pg-btn-anon" type="button">Anonimiseer en verstuur</button>');
+      buttons.push('<button class="pg-btn pg-btn-anon" type="button">' + (actions.editOnly ? 'Anonimiseer' : 'Anonimiseer en verstuur') + '</button>');
     }
     if (actions.proceed) {
-      buttons.push('<button class="pg-btn pg-btn-proceed" type="button">Toch versturen</button>');
+      buttons.push('<button class="pg-btn pg-btn-proceed" type="button">' + (actions.editOnly ? 'Ongewijzigd laten' : 'Toch versturen') + '</button>');
     }
 
     bannerEl.innerHTML = ''
       + '<div class="pg-banner-inner pg-sev-' + safeSeverity + '">'
-      + '<div class="pg-banner-icon" aria-hidden="true">!</div>'
+      + '<div class="pg-banner-icon" aria-hidden="true">[ ]</div>'
       + '<div class="pg-banner-body">'
-      + '<div class="pg-banner-title" id="pg-banner-title">PromptGuard heeft <strong>' + safeTotal + '</strong> ' + sevLabel + 'e item(s) gedetecteerd</div>'
+      + '<div class="pg-banner-title" id="pg-banner-title">PromptGuard · <strong>' + safeTotal + '</strong> ' + (safeTotal === 1 ? 'melding' : 'meldingen') + '</div>'
       + '<div class="pg-banner-detail">' + escapeHtml(describe(result)) + '</div>'
-      + '<div class="pg-banner-help">Deze data zou bij <strong>' + escapeHtml(toolLabel(tool)) + '</strong> terechtkomen. De prompttekst verlaat deze browser niet.</div>'
+      + '<div class="pg-banner-help">Lokaal gecontroleerd voor <strong>' + escapeHtml(toolLabel(tool)) + '</strong>. Controleer wat u deelt.</div>'
       + '</div>'
       + '<div class="pg-banner-actions">' + buttons.join('') + '</div>'
       + '<button class="pg-btn-cancel" type="button" aria-label="Sluiten">×</button>'
@@ -353,7 +352,7 @@
       event.stopImmediatePropagation();
     }
 
-    const clear = () => writeEditor(root, '');
+    const clear = () => lastSignature.delete(root);
     if (mode === 'block') {
       showBanner(result, { dismiss: clear, dismissLabel: 'Sluiten' });
       return;
@@ -362,14 +361,16 @@
     showBanner(result, {
       dismiss: clear,
       proceed: () => {
+        if (readEditor(root) !== text) return;
         acknowledged.set(root, hashText(text));
         submitNow(root);
       },
       anonymise: canPseudonymise(result.matches) ? () => {
+        if (readEditor(root) !== text) return;
         const next = pseudonymise(text, result.matches);
         writeEditor(root, next.text);
         const written = readEditor(root);
-        if (written && written.indexOf(next.text.slice(0, 12)) !== -1) {
+        if (next.replaced > 0 && written === next.text) {
           acknowledged.set(root, hashText(written));
           reportDetection(result, source || 'submit', written.length, 'anonymised');
           submitNow(root);
@@ -404,19 +405,28 @@
       return;
     }
 
-    showBanner(result, {
+    const prior = readEditor(root);
+    const review = Boolean(prior.trim());
+    const combined = review ? prior + '\n' + pasted : pasted;
+    const complete = review ? scanText(combined) : result;
+    showBanner(complete, {
+      editOnly: review,
       proceed: () => {
-        writeEditor(root, pasted);
-        acknowledged.set(root, hashText(readEditor(root)));
+        if (readEditor(root) !== prior) return;
+        writeEditor(root, combined);
+        if (readEditor(root) !== combined || review) return;
+        acknowledged.set(root, hashText(combined));
         submitNow(root);
       },
-      anonymise: canPseudonymise(result.matches) ? () => {
-        const next = pseudonymise(pasted, result.matches);
+      anonymise: canPseudonymise(complete.matches) ? () => {
+        if (readEditor(root) !== prior) return;
+        const next = pseudonymise(combined, complete.matches);
         writeEditor(root, next.text);
         const written = readEditor(root);
-        if (written && written.indexOf(next.text.slice(0, 12)) !== -1) {
+        if (next.replaced > 0 && written === next.text) {
+          reportDetection(complete, 'paste', written.length, 'anonymised');
+          if (review) return;
           acknowledged.set(root, hashText(written));
-          reportDetection(result, 'paste', written.length, 'anonymised');
           submitNow(root);
         }
       } : null,
@@ -444,18 +454,20 @@
       const mode = effectiveMode();
       if (mode === 'monitor') return;
       if (mode === 'block') {
-        showBanner(result, { dismiss: () => writeEditor(root, ''), dismissLabel: 'Sluiten' });
+        showBanner(result, { dismiss: () => lastSignature.delete(root), dismissLabel: 'Sluiten' });
         return;
       }
       if (mode === 'warn') {
         showBanner(result, {
-          dismiss: () => writeEditor(root, ''),
-          proceed: () => { acknowledged.set(root, hashText(text)); },
+          dismiss: () => lastSignature.delete(root),
+          editOnly: true,
+          proceed: () => { if (readEditor(root) === text) acknowledged.set(root, hashText(text)); },
           anonymise: canPseudonymise(result.matches) ? () => {
+            if (readEditor(root) !== text) return;
             const next = pseudonymise(text, result.matches);
             writeEditor(root, next.text);
             const written = readEditor(root);
-            if (written && written.indexOf(next.text.slice(0, 12)) !== -1) {
+            if (next.replaced > 0 && written === next.text) {
               acknowledged.set(root, hashText(written));
               reportDetection(result, 'submit', written.length, 'anonymised');
             }
@@ -587,7 +599,7 @@
       return;
     }
     reportDetection(result, 'upload', result.characterCount);
-    if (!shouldAct(result)) {
+    if (!result.counts.bestand && !shouldAct(result)) {
       replayFiles(targetInput || event.target, files);
       return;
     }

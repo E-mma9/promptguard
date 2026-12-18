@@ -123,12 +123,17 @@ test('paste, pseudonymise, and ingest carry no prompt text', async () => {
   await page.goto('https://chatgpt.com/');
   await page.waitForSelector('html.pg-ready');
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://chatgpt.com' });
-  await page.locator('#prompt-textarea').click();
+  const composer = page.locator('#prompt-textarea');
+  await composer.fill('');
+  await expect(composer).toHaveText('');
+  await composer.click();
   await page.evaluate(async (text) => { await navigator.clipboard.writeText(text); }, SECRET + '\nKenmerk Zandvoortklant');
   await page.keyboard.press('Control+V');
 
   await expect(page.locator('.pg-banner')).toBeVisible();
-  await page.getByRole('button', { name: 'Anonimiseer en verstuur' }).click();
+  const send = page.getByRole('button', { name: 'Anonimiseer en verstuur', exact: true });
+  await expect(send).toBeVisible();
+  await send.click();
   await expect(page.locator('#prompt-textarea')).toContainText('[BSN-1]');
   await expect(page.locator('#prompt-textarea')).not.toContainText('111222333');
   await expect(page.locator('#prompt-textarea')).not.toContainText('NL91ABNA0417164300');
@@ -162,6 +167,16 @@ test('paste, pseudonymise, and ingest carry no prompt text', async () => {
   expect(html).not.toContain('111222333');
   expect(html).not.toContain('NL91ABNA0417164300');
   expect(html).not.toContain('Zandvoortklant');
+
+  await composer.fill('Concept behouden');
+  await page.evaluate(async (text) => navigator.clipboard.writeText(text), SECRET);
+  await page.keyboard.press('Control+V');
+  await expect(page.getByRole('button', {name: 'Anonimiseer', exact: true})).toBeVisible();
+  await expect(send).toHaveCount(0);
+  await page.getByRole('button', {name: 'Anonimiseer', exact: true}).click();
+  await expect(composer).toContainText('Concept behouden');
+  await expect(composer).toContainText('[BSN-1]');
+  await expect(composer).not.toContainText('111222333');
 
   await context.close();
   await api.dispose();

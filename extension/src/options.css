@@ -26,7 +26,7 @@ html, body {
 
 .pg-opt-logo {
   width: 44px; height: 44px; border-radius: 11px;
-  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
   position: relative;
 }
 .pg-opt-logo::before {
@@ -42,7 +42,7 @@ html, body {
   position: absolute;
   top: 15px; left: 50%; transform: translateX(-50%);
   width: 6px; height: 6px; border-radius: 50%;
-  background: #7c3aed;
+  background: #0f766e;
 }
 
 .pg-opt-brand h1 {
@@ -64,7 +64,7 @@ html, body {
 
 /* Managed banner (replaces inline styles for security) */
 .pg-managed-banner {
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
   color: #fff;
   padding: 14px 16px;
   border-radius: 12px;
@@ -125,7 +125,7 @@ html, body {
 .pg-form input:focus,
 .pg-form select:focus {
   outline: none;
-  border-color: #7c3aed;
+  border-color: #0f766e;
   box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
 }
 
@@ -157,7 +157,7 @@ html, body {
 }
 .pg-eye-btn:hover { color: #111827; }
 .pg-eye-btn:focus-visible {
-  outline: 2px solid #7c3aed;
+  outline: 2px solid #0f766e;
   outline-offset: 1px;
 }
 

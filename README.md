@@ -4,17 +4,31 @@ Shadow AI monitor voor het Nederlandse MKB. Detecteert lokaal in de browser welk
 
 ```
 promptguard/
-├── extension/    Browser extension (Manifest V3) — lokale detection engine
-└── dashboard/    Next.js 15 app — multi-tenant signup/login, ingest API, reports
+├── extension/     Browser extension (Manifest V3) — lokale detection engine
+├── dashboard/     Next.js 15 app — multi-tenant signup/login, ingest API, reports
+└── docs/media/    Campagnekit — visuals, video's, Campagne.md en generators
 ```
 
 Dit is een interne app — geen marketingsite, geen publieke landingspagina. `/` redirect direct naar `/login`.
 
-## Demo
+## Campagne
 
-Korte opname (1280×720) van de echte extensie. ChatGPT, Claude en Gemini geven zonder account geen composer, dus de video gebruikt lokale harnesses op die hostnamen. De extensie, de banner, **Anonimiseer en verstuur** en het dashboard zijn live.
+<img src="docs/media/visuals/PG-Hero.webp" alt="In een AI-chat herkent PromptGuard een naam, BSN en IBAN. Met de knop ‘Anonimiseer en verstuur’ vervangt de extensie de drie waarden door placeholders." width="720">
 
-[promptguard-live-demo.mp4](docs/demo/promptguard-live-demo.mp4)
+De campagnekit staat in [`docs/media/`](docs/media/). De hero hierboven is de lossless WebP; dezelfde afbeelding staat ook als PNG en SVG. Beide films duren 20 seconden.
+
+| Materiaal | Bestand |
+|---|---|
+| Hero (website) | [PG-Hero.webp](docs/media/visuals/PG-Hero.webp) · [PNG](docs/media/visuals/PG-Hero.png) · [SVG](docs/media/visuals/PG-Hero.svg) |
+| Herkenning — plakken | [PG-Plakken.png](docs/media/visuals/PG-Plakken.png) · [SVG](docs/media/visuals/PG-Plakken.svg) |
+| Demonstratie — één klik | [PG-Klik.png](docs/media/visuals/PG-Klik.png) · [SVG](docs/media/visuals/PG-Klik.svg) |
+| Voor en na — naam | [PG-Naam.png](docs/media/visuals/PG-Naam.png) · [SVG](docs/media/visuals/PG-Naam.svg) |
+| LinkedIn-cover (4:5) | [PG-Cover.png](docs/media/visuals/PG-Cover.png) · [SVG](docs/media/visuals/PG-Cover.svg) |
+| Breedbeeld, schermen en website | [PromptGuard-Film.mp4](docs/media/video/PromptGuard-Film.mp4) |
+| LinkedIn-feed (4:5) | [PromptGuard-LinkedIn.mp4](docs/media/video/PromptGuard-LinkedIn.mp4) |
+| Posttekst, publicatie, productie | [Campagne.md](docs/media/Campagne.md) |
+
+Generators en de stereomix staan in [`docs/media/source/`](docs/media/source/). Vanuit die map schrijft `bash make.sh` de video's naar `docs/media/video/` en `python printkit.py` de posters naar `docs/media/visuals/`.
 
 > 📦 **Het prototype opzetten?** Volg de complete stap-voor-stap gids:
 > **[SETUP.md](SETUP.md)** — van lege Proxmox-server tot werkende detectie.

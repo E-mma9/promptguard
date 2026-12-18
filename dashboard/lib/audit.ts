@@ -9,7 +9,10 @@ export type AuditEventType =
   | 'api.ingest.rate_limited'
   | 'api.report.exported'
   | 'api.apikey.regenerated'
-  | 'access.denied';
+  | 'access.denied'
+  | 'policy.updated'
+  | 'ingest.rejected.payload'
+  | 'retention.purge';
 
 export interface AuditEvent {
   type: AuditEventType;

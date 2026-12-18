@@ -107,8 +107,10 @@
 
 .pg-banner-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  justify-content: flex-end;
 }
 
 /* Generic button base */
@@ -132,6 +134,19 @@
   outline: 2px solid #4f46e5;
   outline-offset: 2px;
 }
+
+.pg-btn-dismiss {
+  background: #ffffff;
+  color: #111827;
+  border-color: #d1d5db;
+}
+.pg-btn-dismiss:hover { background: #f3f4f6; }
+
+.pg-btn-anon {
+  background: #4338ca;
+  color: #ffffff;
+}
+.pg-btn-anon:hover { background: #3730a3; }
 
 .pg-btn-proceed {
   background: #111827;

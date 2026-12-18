@@ -207,7 +207,7 @@ function DownloadButton({ name, payload, mime }: { name: string; payload: string
 function intuneJson(c: Config): string {
   return JSON.stringify(
     {
-      _comment: `PromptGuard managed configuration for ${c.organizationName}. Push via Microsoft Intune as a Chrome (or Edge) ManagedConfiguration profile.`,
+      _comment: `PromptGuard managed configuration for ${c.organizationName}. Push via Microsoft Intune as a Chrome (or Edge) ManagedConfiguration profile. Per-tool policy and custom rules sync from the dashboard; set toolPolicy or customRules (JSON strings) only to lock them on the device.`,
       apiBase: { Value: c.apiBase },
       apiKey: { Value: c.apiKey },
       mode: { Value: 'warn' },

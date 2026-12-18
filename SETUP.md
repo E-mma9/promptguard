@@ -171,7 +171,7 @@ Postcode: 1015 CJ Amsterdam
 **Verwacht:**
 - Direct een rood/oranje PromptGuard-banner bovenin (warn-modus) met
   **Annuleren** / **Toch versturen**
-- Binnen ~3 seconden een nieuw event op `http://<lan-ip>/dashboard/detections`
+- Binnen enkele seconden een nieuw event op `http://<lan-ip>/dashboard/detections`
 
 Zie je dat? Dan werkt het prototype end-to-end. 🎉
 

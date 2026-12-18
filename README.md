@@ -10,6 +10,12 @@ promptguard/
 
 Dit is een interne app — geen marketingsite, geen publieke landingspagina. `/` redirect direct naar `/login`.
 
+## Demo
+
+Korte opname (1280×720) van de echte extensie. ChatGPT, Claude en Gemini geven zonder account geen composer, dus de video gebruikt lokale harnesses op die hostnamen. De extensie, de banner, **Anonimiseer en verstuur** en het dashboard zijn live.
+
+[promptguard-live-demo.mp4](docs/demo/promptguard-live-demo.mp4)
+
 > 📦 **Het prototype opzetten?** Volg de complete stap-voor-stap gids:
 > **[SETUP.md](SETUP.md)** — van lege Proxmox-server tot werkende detectie.
 
@@ -95,8 +101,8 @@ Salaris bruto: € 4.200,- | nettoloon: € 2.950,-
 
 **Wat je ziet:**
 - Rood/oranje banner verschijnt direct bovenin de browser (warn-modus)
-- Knoppen: **Annuleren** (paste geannuleerd) of **Toch versturen** (paste gaat door)
-- Binnen ~3 seconden verschijnt een event in `/dashboard/detections`
+- Knoppen: **Annuleren**, **Anonimiseer en verstuur** (vervangt waarden lokaal door `[BSN-1]` en verstuurt) of **Toch versturen**
+- Binnen enkele seconden verschijnt een event in `/dashboard/detections`
 
 **Modi wisselen** (via extension-instellingen):
 | Modus | Gedrag |
@@ -110,11 +116,10 @@ Salaris bruto: € 4.200,- | nettoloon: € 2.950,-
 ### Stap 5 — Detector unit tests
 
 ```sh
-cd extension/src
-node detector.test.js   # 29 assertions — alle datatypes getest
+cd extension
+npm install
+npm test
 ```
-
-Verwachte output: `✓ 29 assertions passed`
 
 ---
 
@@ -243,7 +248,7 @@ Data verhuizen van Proxmox → Hetzner: `pg_dump` op het `db`-volume en `pg_rest
 ```
 [Chrome/Firefox] -- (paste/typ) --> [Detector (lokaal)] --> [Banner overlay]
                                           │
-                                  3s gedebounced flush
+                                  flush (direct, alarm als vangnet)
                                           │
                                           ▼
    [Vercel] <--- POST /api/ingest, Bearer pg_live_... --- {tellingen, geen tekst}
@@ -282,7 +287,7 @@ Twee strikt gescheiden codebases met één HTTP-grens ertussen: de extension stu
 | `src/detector.test.js` | 29 assertions die elke detector valideren — zowel positives (echte BSN/IBAN/KvK strings) als negatives (random strings die niet door de checksum komen). Draait met `node detector.test.js`. |
 | `src/content.js` | Wordt op elke whitelisted AI-tool-pagina geladen. (1) Identificeert de tool uit `location.hostname`. (2) Hookt op `paste`-events en de Enter-toets in de prompt-textarea. (3) Roept `Detector.scan(text)` aan. (4) Bij hits: render banner-overlay (`content.css`). (5) Drie modi — `monitor` (silent log), `warn` (banner met "Doorgaan/Annuleren"), `block` (prevent submit). (6) Stuurt detection-metadata naar `background.js` via `chrome.runtime.sendMessage`. |
 | `src/content.css` | Styling voor de banner-overlay. Bewust simpel, geen externe lettertypen. |
-| `src/background.js` | Service worker. Verzamelt detection-events van content scripts in een 3-seconden debounce-buffer, dan POST naar `${dashboardUrl}/api/ingest` met `Authorization: Bearer ${apiKey}`. Body bevat alleen tellingen, severity, tool, timestamp, installId — **geen tekst**. |
+| `src/background.js` | Service worker. Verzamelt detection-events en POST ze naar `${dashboardUrl}/api/ingest` met `Authorization: Bearer ${apiKey}`. Een alarm van 1 minuut probeert opnieuw als de worker tussendoor inslaapt. Body bevat alleen tellingen, severity, tool, timestamp, installId — **geen tekst**. |
 | `src/options.html` + `options.js` | Instellingenpagina. Velden: dashboard-URL, API-key, modus, optioneel team-tag. Test-knop pingt `/api/ingest/health`. Slaat op in `chrome.storage.sync` (gebruiker) of `chrome.storage.managed` (IT-policy). |
 | `src/popup.html` + `popup.js` | Klein popup-paneel via toolbar-icoon. Toont status (verbonden/niet-verbonden) + snelkoppeling naar instellingen. |
 | `managed_schema.json` | JSON-Schema dat IT-policy-installers beschrijft hoe ze via Intune/GPO/Jamf de extension force-installen mét voorgevulde dashboard-URL, API-key en team-tag. |
@@ -294,7 +299,7 @@ Twee strikt gescheiden codebases met één HTTP-grens ertussen: de extension stu
 2. **Gebruiker plakt tekst.** `content.js` vangt het paste-event af, leest `event.clipboardData.getData('text')`.
 3. **`Detector.scan(text)`** loopt alle regels langs (regex + checksum), retourneert `{ hits: [{ type, severity }], counts, severityCounts, totalItems, highest }`.
 4. **Banner verschijnt** als modus ≠ `monitor`. Bij `block` wordt het Enter-event geblokkeerd.
-5. **`background.js` bufferd 3 seconden** (debounce — als gebruiker razendsnel paste-paste-paste doet stuur je niet 3 requests).
+5. **`background.js` stuurt de wachtrij weg** zodra er een event binnenkomt. Events die tijdens die request binnenkomen gaan in de volgende lichting mee.
 6. **POST naar dashboard.** Faalt het (geen netwerk, ongeldig key) → event komt in een retry-queue in `chrome.storage.local`.
 
 ### Detection-strategieën in `detector.js`
@@ -426,7 +431,7 @@ content.js  ──── detector.js (lokaal!) ───▶ banner als hits
         │
         │ chrome.runtime.sendMessage (intern)
         ▼
-background.js  ── 3s debounce ──┐
+background.js  ── flush ──┐
                                  │ POST /api/ingest  Bearer pg_live_…
                                  │ {tool, counts, severityCounts, installId, …}
                                  ▼

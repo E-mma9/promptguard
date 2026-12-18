@@ -4,13 +4,26 @@ import { prisma } from '@/lib/db';
 import { consumeRateLimit, isRateLimited, penalizeRateLimit } from '@/lib/ratelimit';
 import { clientIp } from '@/lib/request';
 import { auditLog } from '@/lib/audit';
+import { purgeExpiredIfDue } from '@/lib/retention';
+import { eventCarriesPrompt } from '@/lib/ingestGuard';
 
 const ALLOWED_TOOLS = new Set([
-  'chatgpt', 'claude', 'gemini', 'copilot', 'mistral', 'perplexity', 'you', 'unknown',
+  'chatgpt', 'chatgpt-work',
+  'claude', 'claude-team',
+  'gemini', 'gemini-workspace',
+  'copilot', 'copilot-m365',
+  'mistral', 'mistral-team',
+  'perplexity', 'perplexity-enterprise',
+  'you', 'unknown',
 ]);
 const ALLOWED_SEVERITIES = new Set(['high', 'medium', 'low']);
-const ALLOWED_ACTIONS = new Set(['monitored', 'warned', 'blocked']);
-
+const ALLOWED_ACTIONS = new Set(['monitored', 'warned', 'blocked', 'anonymised']);
+const ALLOWED_SOURCES = new Set(['paste', 'submit', 'upload']);
+const ALLOWED_TYPES = new Set([
+  'bsn', 'rsin', 'kvk', 'iban-nl', 'iban', 'btw', 'postcode', 'phone-nl', 'email',
+  'creditcard', 'api-key', 'loonstrook', 'contract', 'nl-system', 'source-code',
+  'zorg', 'digid-bsn', 'naam', 'geboortedatum', 'bestand',
+]);
 // Per-org rate limit: 60 requests/minute, persisted across serverless instances.
 const ORG_MAX_PER_MINUTE = 60;
 
@@ -125,6 +138,11 @@ export async function POST(req: NextRequest) {
   }
 
   const rows = events
+    .filter((e) => {
+      if (!eventCarriesPrompt(e)) return true;
+      auditLog({ type: 'ingest.rejected.payload', orgId: org.id, ipAddress: ip, userAgent, details: { reason: 'forbidden_field' } });
+      return false;
+    })
     .map((e) => normaliseEvent(e, org.id, teamBySlug))
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
@@ -133,6 +151,7 @@ export async function POST(req: NextRequest) {
   }
 
   await prisma.detection.createMany({ data: rows });
+  await purgeExpiredIfDue();
 
   return NextResponse.json({ ok: true, accepted: rows.length }, { headers: corsHeaders });
 }
@@ -143,7 +162,7 @@ function normaliseEvent(
   teamBySlug: Map<string, { id: string }>
 ) {
   const tool = typeof e.tool === 'string' && ALLOWED_TOOLS.has(e.tool) ? e.tool : 'unknown';
-  const source = e.source === 'paste' || e.source === 'submit' ? e.source : 'paste';
+  const source = typeof e.source === 'string' && ALLOWED_SOURCES.has(e.source) ? e.source : 'paste';
   const action = typeof e.action === 'string' && ALLOWED_ACTIONS.has(e.action) ? e.action : 'monitored';
   const highest = typeof e.highest === 'string' && ALLOWED_SEVERITIES.has(e.highest) ? e.highest : 'low';
   const totalItems = Number.isFinite(e.total) ? Math.max(0, Math.floor(e.total as number)) : 0;
@@ -158,7 +177,7 @@ function normaliseEvent(
   const counts: Record<string, number> = {};
   if (e.counts && typeof e.counts === 'object') {
     for (const [k, v] of Object.entries(e.counts)) {
-      if (typeof v === 'number' && Number.isFinite(v) && v > 0 && /^[a-z0-9_-]{1,40}$/.test(k)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0 && (ALLOWED_TYPES.has(k) || /^r_[a-z0-9]{6,24}$/.test(k))) {
         counts[k] = Math.min(Math.floor(v), 10_000);
       }
     }

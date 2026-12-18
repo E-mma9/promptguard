@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Gemini</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f8f9fa; color: #202124; }
+  header { padding: 18px 28px; display: flex; justify-content: space-between; }
+  header strong { font-size: 20px; }
+  header span { font-size: 13px; color: #5f6368; }
+  main { max-width: 760px; margin: 48px auto; padding: 0 20px; }
+  .clip { background: #fff; border: 1px solid #dadce0; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .clip h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #5f6368; }
+  pre { margin: 0; font-family: ui-monospace, monospace; font-size: 15px; }
+  .box { background: #fff; border: 1px solid #dadce0; border-radius: 28px; padding: 16px; }
+  .ql-editor { min-height: 72px; font-size: 18px; outline: none; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  input[type="file"] { font-size: 13px; }
+  button { background: #1a73e8; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Gemini</strong>
+  <span>Lokale harness — echte PromptGuard-extensie op gemini.google.com</span>
+</header>
+<main>
+  <div class="clip">
+    <h2>Bestand klanten.csv (blijft lokaal)</h2>
+    <pre>naam,bsn
+Jan,111222333</pre>
+  </div>
+  <div class="box">
+    <div class="ql-editor" contenteditable="true">Vraag Gemini iets</div>
+    <div class="row">
+      <input type="file" aria-label="Upload" data-testid="file-upload">
+      <button type="button" aria-label="Send message">Verstuur</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

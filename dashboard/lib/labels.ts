@@ -16,6 +16,11 @@ export const TYPE_LABELS: Record<string, string> = {
   'contract': 'Contracttekst',
   'nl-system': 'NL-systeem export',
   'source-code': 'Broncode',
+  'zorg': 'Zorgdata',
+  'naam': 'Naam',
+  'geboortedatum': 'Geboortedatum',
+  'bestand': 'Document',
+  'digid-bsn': 'DigiD met BSN',
 };
 
 export const TYPE_SEVERITY: Record<string, 'high' | 'medium' | 'low'> = {
@@ -34,26 +39,43 @@ export const TYPE_SEVERITY: Record<string, 'high' | 'medium' | 'low'> = {
   'contract': 'medium',
   'nl-system': 'medium',
   'source-code': 'medium',
+  'zorg': 'high',
+  'naam': 'medium',
+  'geboortedatum': 'medium',
+  'bestand': 'medium',
+  'digid-bsn': 'high',
 };
 
 export const TOOL_LABELS: Record<string, string> = {
   chatgpt: 'ChatGPT',
+  'chatgpt-work': 'ChatGPT Team/Enterprise',
   claude: 'Claude',
+  'claude-team': 'Claude Team',
   gemini: 'Gemini',
+  'gemini-workspace': 'Gemini Workspace',
   copilot: 'Copilot',
+  'copilot-m365': 'Microsoft 365 Copilot',
   mistral: 'Mistral',
+  'mistral-team': 'Mistral Team',
   perplexity: 'Perplexity',
+  'perplexity-enterprise': 'Perplexity Enterprise',
   you: 'You.com',
   unknown: 'Onbekend',
 };
 
 export const TOOL_VENDORS: Record<string, string> = {
   chatgpt: 'OpenAI',
+  'chatgpt-work': 'OpenAI',
   claude: 'Anthropic',
+  'claude-team': 'Anthropic',
   gemini: 'Google',
+  'gemini-workspace': 'Google',
   copilot: 'Microsoft',
+  'copilot-m365': 'Microsoft',
   mistral: 'Mistral AI',
+  'mistral-team': 'Mistral AI',
   perplexity: 'Perplexity',
+  'perplexity-enterprise': 'Perplexity',
   you: 'You.com',
 };
 
@@ -67,10 +89,13 @@ export const ACTION_LABELS: Record<string, string> = {
   monitored: 'Geregistreerd',
   warned: 'Waarschuwing getoond',
   blocked: 'Geblokkeerd',
+  anonymised: 'Geanonimiseerd verstuurd',
 };
 
 export function typeLabel(id: string) {
-  return TYPE_LABELS[id] ?? id;
+  if (TYPE_LABELS[id]) return TYPE_LABELS[id];
+  if (/^r_[a-z0-9]{6,24}$/.test(id)) return 'Eigen regel';
+  return id;
 }
 export function toolLabel(id: string) {
   return TOOL_LABELS[id] ?? id;

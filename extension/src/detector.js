@@ -22,7 +22,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const DETECTOR_VERSION = '1.0.0';
+  const DETECTOR_VERSION = '1.1.0';
+  // Scans stay under the 10 ms budget on typical prompts. Longer pastes are
+  // truncated locally; the omitted tail is not sent anywhere.
+  const MAX_SCAN_CHARS = 80000;
 
   const Severity = {
     HIGH: 'high',
@@ -217,14 +220,16 @@
   detectors.push({
     id: 'phone-nl',
     label: 'Telefoonnummer',
-    severity: Severity.LOW,
+    severity: Severity.MEDIUM,
     detect(text) {
       const out = [];
       // +31 6 1234 5678 or 06-12345678 or 020-1234567
-      const re = /(?:\+31[\s-]?|0)(?:6[\s-]?\d{8}|[1-5,7-9]\d[\s-]?\d{7})\b/g;
+      // The lookbehind keeps the 10-digit tail of an IBAN (…ABNA0417164300)
+      // from being read as a landline.
+      const re = /(?<![A-Za-z0-9])(?:\+31[\s-]?|0)(?:6[\s-]?\d{8}|[1-5,7-9]\d[\s-]?\d{7})\b/g;
       let m;
       while ((m = re.exec(text)) !== null) {
-        out.push({ type: 'phone-nl', start: m.index, end: m.index + m[0].length, severity: Severity.LOW });
+        out.push({ type: 'phone-nl', start: m.index, end: m.index + m[0].length, severity: Severity.MEDIUM });
       }
       return out;
     },
@@ -234,13 +239,13 @@
   detectors.push({
     id: 'email',
     label: 'E-mailadres',
-    severity: Severity.LOW,
+    severity: Severity.MEDIUM,
     detect(text) {
       const out = [];
       const re = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
       let m;
       while ((m = re.exec(text)) !== null) {
-        out.push({ type: 'email', start: m.index, end: m.index + m[0].length, severity: Severity.LOW });
+        out.push({ type: 'email', start: m.index, end: m.index + m[0].length, severity: Severity.MEDIUM });
       }
       return out;
     },
@@ -420,6 +425,135 @@
     },
   });
 
+  // Dutch personal name, only after an explicit label. Unlabelled prose
+  // ("De Vries won de etappe") is not a hit — that would flood false positives.
+  detectors.push({
+    id: 'naam',
+    label: 'Naam',
+    severity: Severity.MEDIUM,
+    detect(text) {
+      const out = [];
+      const re = /(?:^|[\n\r\s,;|(])((?:[Pp]ati[eë]ntnaam|[Pp]atientnaam|[Pp]ati[eë]nt|[Pp]atient|[Cc]li[eë]nt|[Vv]erzekerde|[Mm]edewerker|[Ww]erknemer|[Nn]aam|[Dd]hr\.?|[Mm]evr\.?|[Dd]e[ \t]+[Hh]eer|[Mm]evrouw))(?![A-Za-zÀ-ÿ])[ \t]*[:\-][ \t]+((?:[A-ZÀ-Ý][a-zà-ÿ]{1,}(?:[-'][A-ZÀ-Ý][a-zà-ÿ]+)?|[Vv]an|[Dd]e|[Dd]en|[Dd]er|[Tt]er|[Tt]en|[Hh]et)(?:[ \t]+(?:[A-ZÀ-Ý][a-zà-ÿ]{1,}(?:[-'][A-ZÀ-Ý][a-zà-ÿ]+)?|[Vv]an|[Dd]e|[Dd]en|[Dd]er|[Tt]er|[Tt]en|[Hh]et)){0,5})/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const name = m[2];
+        if (!/[A-ZÀ-Ý][a-zà-ÿ]/.test(name)) continue;
+        const start = m.index + m[0].indexOf(name);
+        out.push({ type: 'naam', start, end: start + name.length, severity: Severity.MEDIUM });
+      }
+      return out;
+    },
+  });
+
+  function validDob(day, month, year) {
+    if (year < 1900 || year > new Date().getFullYear()) return false;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
+  }
+
+  // Date of birth only with a nearby Dutch/English cue. A bare 01-02-2020
+  // (invoice, appointment) is not a hit.
+  detectors.push({
+    id: 'geboortedatum',
+    label: 'Geboortedatum',
+    severity: Severity.MEDIUM,
+    detect(text) {
+      const out = [];
+      const date = '((?:0?[1-9]|[12]\\d|3[01])[-/.](?:0?[1-9]|1[0-2])[-/.](?:19|20)\\d{2})';
+      const cue = '(?:geboortedatum|geboren(?:\\s+op)?|geb\\.?\\s*datum|geb\\.?\\s*dat\\.?|date\\s+of\\s+birth)';
+      const patterns = [
+        new RegExp('\\b' + cue + '\\b[^0-9]{0,24}' + date, 'gi'),
+        new RegExp(date + '[^A-Za-z]{0,16}\\b' + cue + '\\b', 'gi'),
+      ];
+      for (let p = 0; p < patterns.length; p++) {
+        const re = patterns[p];
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          const found = (m[1] && /^\d/.test(m[1])) ? m[1] : m[2];
+          if (!found) continue;
+          const parts = found.split(/[-/.]/).map((n) => parseInt(n, 10));
+          if (parts.length !== 3 || !validDob(parts[0], parts[1], parts[2])) continue;
+          const start = m.index + m[0].indexOf(found);
+          if (out.some((hit) => hit.start === start)) continue;
+          out.push({ type: 'geboortedatum', start, end: start + found.length, severity: Severity.MEDIUM });
+        }
+      }
+      return out;
+    },
+  });
+
+  function compileSafe(source) {
+    if (typeof source !== 'string') return null;
+    const src = source.trim();
+    if (src.length < 2 || src.length > 200) return null;
+    if (/\\[1-9]/.test(src)) return null;
+    if (/(?:[*+]|\{\d+,?\d*\})\s*(?:[*+]|\{\d+)/.test(src)) return null;
+    if (/\([^)]*[+*][^)]*\)\s*[+*{]/.test(src)) return null;
+    try {
+      const re = new RegExp(src, 'g');
+      const started = Date.now();
+      re.test('abcdefghijklmnopqrstuvwxyz');
+      re.lastIndex = 0;
+      if (Date.now() - started > 15) return null;
+      return re;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyCustomRules(text, rules, matches) {
+    if (!Array.isArray(rules) || rules.length === 0) return;
+    const list = rules.slice(0, 20);
+    for (let r = 0; r < list.length; r++) {
+      const rule = list[r];
+      if (!rule || rule.enabled === false) continue;
+      const id = typeof rule.id === 'string' && /^r_[a-z0-9]{6,24}$/.test(rule.id) ? rule.id : '';
+      if (!id) continue;
+      const severity = rule.severity === 'high' || rule.severity === 'low' ? rule.severity : 'medium';
+      if (rule.kind === 'regex') {
+        const re = compileSafe(rule.pattern);
+        if (!re) continue;
+        let n = 0;
+        let m;
+        const started = Date.now();
+        while ((m = re.exec(text)) !== null && n < 30) {
+          if (Date.now() - started > 8) break;
+          if (!m[0]) {
+            re.lastIndex++;
+            continue;
+          }
+          matches.push({ type: id, start: m.index, end: m.index + m[0].length, severity, custom: true });
+          n++;
+        }
+      } else if (rule.kind === 'wordlist') {
+        const words = String(rule.pattern || '')
+          .split(/[\n,;]+/)
+          .map((w) => w.trim())
+          .filter((w) => w.length >= 4 && w.length <= 80)
+          .slice(0, 50);
+        const lower = text.toLowerCase();
+        for (let w = 0; w < words.length; w++) {
+          const needle = words[w].toLowerCase();
+          let from = 0;
+          let n = 0;
+          while (n < 20) {
+            const idx = lower.indexOf(needle, from);
+            if (idx < 0) break;
+            const before = idx === 0 ? '' : lower.charAt(idx - 1);
+            const after = lower.charAt(idx + needle.length);
+            const edge = (ch) => !ch || !/[a-z0-9]/i.test(ch);
+            if (edge(before) && edge(after)) {
+              matches.push({ type: id, start: idx, end: idx + needle.length, severity, custom: true });
+              n++;
+            }
+            from = idx + needle.length;
+          }
+        }
+      }
+    }
+  }
+
   // ---------- Engine ----------
 
   /**
@@ -433,25 +567,35 @@
    *   highest: 'high'|'medium'|'low'|null,
    * }}
    */
-  function scan(text) {
+  function emptyScan() {
+    return { matches: [], counts: {}, severityCounts: {}, total: 0, highest: null };
+  }
+
+  function scan(text, options) {
     if (!text || typeof text !== 'string' || text.length === 0) {
-      return { matches: [], counts: {}, severityCounts: {}, total: 0, highest: null };
+      return emptyScan();
     }
+    const capped = text.length > MAX_SCAN_CHARS ? text.slice(0, MAX_SCAN_CHARS) : text;
     const matches = [];
     for (const d of detectors) {
       try {
-        const found = d.detect(text);
+        const found = d.detect(capped);
         for (const f of found) matches.push(f);
       } catch (e) {
         // detectors must never break the whole scan
       }
+    }
+    try {
+      applyCustomRules(capped, options && options.rules, matches);
+    } catch (e) {
+      // a custom rule must never break built-in detection
     }
 
     // DigiD context boost: when a BSN is found AND the word "DigiD" appears in the
     // text, this strongly suggests a DigiD session export or SAML token is present.
     // Flag it as an additional high-severity synthetic match so the UI surfaces it.
     const hasBSN = matches.some((m) => m.type === 'bsn');
-    const hasDigiD = /\bDigiD\b/i.test(text);
+    const hasDigiD = /\bDigiD\b/i.test(capped);
     if (hasBSN && hasDigiD) {
       matches.push({
         type: 'digid-bsn',
@@ -485,7 +629,9 @@
     version: DETECTOR_VERSION,
     scan,
     labelFor,
+    compileSafe,
     Severity,
+    MAX_SCAN_CHARS,
     detectors: detectors.map((d) => ({ id: d.id, label: d.label, severity: d.severity })),
     // exported for tests
     _internal: { elfproef, ibanValid, luhn },

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Claude</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f5f0e8; color: #1f1b16; }
+  header { padding: 18px 28px; display: flex; justify-content: space-between; }
+  header strong { font-size: 20px; }
+  header span { font-size: 13px; color: #6b645c; }
+  main { max-width: 760px; margin: 48px auto; padding: 0 20px; }
+  .clip { background: #fffdf8; border: 1px solid #e7dfd2; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .clip h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #6b645c; }
+  pre { margin: 0; font-family: ui-monospace, monospace; font-size: 15px; }
+  fieldset { border: 1px solid #e7dfd2; border-radius: 16px; background: #fff; padding: 12px; }
+  .ProseMirror { min-height: 88px; font-size: 18px; outline: none; }
+  .row { display: flex; justify-content: flex-end; }
+  button { background: #c96442; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Claude</strong>
+  <span>Lokale harness — echte PromptGuard-extensie op claude.ai</span>
+</header>
+<main>
+  <div class="clip">
+    <h2>Klembord</h2>
+    <pre>Telefoon: 06-12345678
+E-mail: jan@voorbeeld.nl</pre>
+  </div>
+  <fieldset>
+    <div class="ProseMirror" contenteditable="true" role="textbox"><p>Stuur een bericht</p></div>
+    <div class="row"><button type="button" aria-label="Send message">Verstuur</button></div>
+  </fieldset>
+</main>
+</body>
+</html>

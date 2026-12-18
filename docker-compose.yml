@@ -40,6 +40,7 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      CRON_SECRET: ${CRON_SECRET:-}
       NODE_ENV: production
     expose:
       - "3000"

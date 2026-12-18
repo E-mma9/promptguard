@@ -145,9 +145,13 @@ export default function PrivacyPage() {
               zichtbaar in de broncode.
             </p>
             <p className="mt-3 text-gray-600 leading-relaxed">
-              Data wordt bewaard zolang uw organisatie gebruik maakt van de dienst.
-              Lokale data in de browser wordt gewist zodra de extensie wordt
-              verwijderd.
+              Detectie-metadata wordt standaard <strong>12 maanden</strong> bewaard
+              (instelbaar door de beheerder, tussen 30 dagen en 10 jaar) en daarna
+              automatisch verwijderd. Pseudoniemen die de extensie in een gesprek
+              zet, blijven in het tabblad en worden niet naar het dashboard gestuurd.
+              Bestanden (pdf, docx, xlsx, csv) worden lokaal gelezen om te scannen;
+              de tekst en de bestandsnaam verlaten de browser niet. Lokale data in
+              de browser wordt gewist zodra de extensie wordt verwijderd.
             </p>
           </section>
 

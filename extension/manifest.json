@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PromptGuard",
   "short_name": "PromptGuard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shadow AI monitor voor het Nederlandse MKB. Detecteert lokaal welke gevoelige data medewerkers in AI-tools plakken.",
   "author": "PromptGuard",
   "homepage_url": "https://promptguard.nl",
@@ -24,6 +24,8 @@
     "https://gemini.google.com/*",
     "https://copilot.microsoft.com/*",
     "https://www.bing.com/chat*",
+    "https://m365.cloud.microsoft/*",
+    "https://copilot.cloud.microsoft/*",
     "https://chat.mistral.ai/*",
     "https://www.perplexity.ai/*",
     "https://you.com/*"
@@ -31,7 +33,7 @@
 
   "background": {
     "service_worker": "src/background.js",
-    "scripts": ["src/background.js"]
+    "scripts": ["src/payload.js", "src/background.js"]
   },
 
   "content_scripts": [
@@ -43,11 +45,20 @@
         "https://gemini.google.com/*",
         "https://copilot.microsoft.com/*",
         "https://www.bing.com/chat*",
+        "https://m365.cloud.microsoft/*",
+        "https://copilot.cloud.microsoft/*",
         "https://chat.mistral.ai/*",
         "https://www.perplexity.ai/*",
         "https://you.com/*"
       ],
-      "js": ["src/detector.js", "src/content.js"],
+      "js": [
+        "src/detector.js",
+        "src/sites.js",
+        "src/pseudonym.js",
+        "src/extract.js",
+        "src/payload.js",
+        "src/content.js"
+      ],
       "css": ["src/content.css"],
       "run_at": "document_idle",
       "all_frames": false

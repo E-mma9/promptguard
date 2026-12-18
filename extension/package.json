@@ -4,7 +4,7 @@
   "private": true,
   "description": "PromptGuard browser extension — Manifest V3, no build step.",
   "scripts": {
-    "test": "node src/detector.test.js && node src/content.test.js"
+    "test": "node src/detector.test.js && node src/quality.test.js && node src/pseudonym.test.js && node src/extract.test.js && node src/payload.test.js && node src/sites.test.js && node src/content.test.js"
   },
   "devDependencies": {
     "jsdom": "^25.0.1"

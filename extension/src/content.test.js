@@ -37,20 +37,25 @@ function assert(cond, msg) {
   }
 }
 
-const DETECTOR_SRC = fs.readFileSync(path.join(__dirname, 'detector.js'), 'utf8');
-const CONTENT_SRC = fs.readFileSync(path.join(__dirname, 'content.js'), 'utf8');
+const SRC = ['detector.js', 'sites.js', 'pseudonym.js', 'extract.js', 'payload.js', 'content.js']
+  .map((name) => fs.readFileSync(path.join(__dirname, name), 'utf8'));
 
 /** Build a fresh simulated AI-tool page with detector.js + content.js loaded. */
 function makeEnv(hostname) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><body>' +
-      '<div class="ProseMirror" contenteditable="true"><p id="pm-inner">typ hier</p></div>' +
+      '<nav data-testid="profile-button">ChatGPT</nav>' +
+      '<div id="prompt-textarea" class="ProseMirror" contenteditable="true"><p id="pm-inner">typ hier</p></div>' +
       '<textarea id="ta"></textarea>' +
+      '<button id="send" data-testid="send-button" aria-label="Send prompt" type="button">Send</button>' +
+      '<input id="file" type="file" />' +
       '<div id="plain">geen invoerveld</div>' +
       '</body></html>',
     { url: 'https://' + hostname + '/', runScripts: 'outside-only' }
   );
   const { window } = dom;
+  window.TextDecoder = TextDecoder;
+  window.TextEncoder = TextEncoder;
   const sent = [];
   window.chrome = {
     runtime: {
@@ -63,8 +68,7 @@ function makeEnv(hostname) {
     },
     storage: { onChanged: { addListener: () => {} } },
   };
-  window.eval(DETECTOR_SRC);
-  window.eval(CONTENT_SRC);
+  for (const src of SRC) window.eval(src);
   return { window, sent };
 }
 
@@ -120,5 +124,94 @@ console.log('[non-input target — paste ignored]');
   );
 }
 
-console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+console.log('[send button — click is intercepted]');
+{
+  const { window, sent } = makeEnv('chatgpt.com');
+  const inner = window.document.getElementById('pm-inner');
+  inner.textContent = SENSITIVE;
+  const btn = window.document.getElementById('send');
+  const evt = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  btn.dispatchEvent(evt);
+  assert(evt.defaultPrevented, 'send click defaultPrevented when sensitive text is in the composer');
+  assert(!!window.document.querySelector('.pg-banner'), 'banner after send-button click');
+  assert(sent.some((m) => m && m.kind === 'detection'), 'detection reported for send click');
+  const det = sent.find((m) => m && m.kind === 'detection');
+  assert(det && det.payload && !JSON.stringify(det.payload).includes('111222333'), 'payload does not contain the BSN');
+  assert(det && det.payload && !JSON.stringify(det.payload).includes('NL91ABNA0417164300'), 'payload does not contain the IBAN');
+}
+
+console.log('[pseudonymise — consistent local tokens, then no raw value]');
+{
+  const { window, sent } = makeEnv('claude.ai');
+  const inner = window.document.getElementById('pm-inner');
+  paste(window, inner, SENSITIVE);
+  const anon = window.document.querySelector('.pg-btn-anon');
+  assert(!!anon, 'Anonimiseer en verstuur button is present');
+  anon.click();
+  const after = window.document.getElementById('prompt-textarea').textContent;
+  assert(after.includes('[BSN-1]'), 'BSN replaced with [BSN-1]');
+  assert(after.includes('[IBAN-1]'), 'IBAN replaced with [IBAN-1]');
+  assert(!after.includes('111222333'), 'raw BSN gone from the composer');
+  let stored = '';
+  for (let i = 0; i < window.sessionStorage.length; i++) {
+    const key = window.sessionStorage.key(i);
+    stored += key + '=' + window.sessionStorage.getItem(key);
+  }
+  assert(!stored.includes('111222333'), 'raw BSN is not in page sessionStorage');
+  assert(!after.includes('NL91ABNA0417164300'), 'raw IBAN gone from the composer');
+  const leaked = sent.some((m) => m && m.kind === 'detection' && JSON.stringify(m.payload).includes('111222333'));
+  assert(!leaked, 'no detection payload contains the BSN');
+  paste(window, window.document.getElementById('prompt-textarea'), 'nog een keer BSN 111222333');
+  const anon2 = window.document.querySelector('.pg-btn-anon');
+  assert(!!anon2, 'banner returns for a second paste');
+  anon2.click();
+  const again = window.document.getElementById('prompt-textarea').textContent;
+  assert(again.includes('[BSN-1]'), 'same BSN keeps the same token in this conversation');
+}
+
+async function uploadCase() {
+  console.log('[upload — csv is scanned locally]');
+  const { window, sent } = makeEnv('chatgpt.com');
+  const input = window.document.getElementById('file');
+  const file = new window.File(['naam,bsn\nJan,111222333\n'], 'klanten.csv', { type: 'text/csv' });
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  const evt = new window.Event('change', { bubbles: true, cancelable: true });
+  input.dispatchEvent(evt);
+  await new Promise((r) => setTimeout(r, 50));
+  const det = sent.find((m) => m && m.kind === 'detection' && m.payload && m.payload.source === 'upload');
+  assert(!!det, 'upload detection reported');
+  assert(det && det.payload.counts && det.payload.counts.bsn === 1, 'BSN counted inside the csv');
+  assert(det && !JSON.stringify(det.payload).includes('111222333'), 'csv contents are not in the payload');
+  assert(det && !JSON.stringify(det.payload).includes('klanten.csv'), 'filename is not in the payload');
+  assert(!!window.document.querySelector('.pg-banner'), 'banner for a sensitive csv');
+}
+
+console.log('[work variant — header chrome, not the chat transcript]');
+{
+  const dom = new JSDOM(
+    '<!DOCTYPE html><html><body>' +
+      '<nav data-testid="workspace-switcher">ChatGPT Enterprise</nav>' +
+      '<div id="prompt-textarea" contenteditable="true"><p id="pm-inner">typ</p></div>' +
+      '<button data-testid="send-button" aria-label="Send prompt" type="button">Send</button>' +
+      '</body></html>',
+    { url: 'https://chatgpt.com/', runScripts: 'outside-only' }
+  );
+  const { window } = dom;
+  window.TextDecoder = TextDecoder;
+  window.TextEncoder = TextEncoder;
+  window.chrome = {
+    runtime: { sendMessage: (_m, cb) => { if (cb) cb({ settings: { mode: 'warn', enabled: true, minSeverity: 'medium' } }); } },
+    storage: { onChanged: { addListener: () => {} } },
+  };
+  for (const src of SRC) window.eval(src);
+  const tool = window.PromptGuardSites.resolveTool('chatgpt.com', window.document).tool;
+  assert(tool === 'chatgpt-work', 'workspace switcher resolves ChatGPT Team/Enterprise');
+}
+
+uploadCase().then(() => {
+  console.log('\nResult: ' + passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+}).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

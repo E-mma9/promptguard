@@ -16,7 +16,7 @@ export function ApiKeyDisplay({ apiKey: initialApiKey }: { apiKey: string }) {
   async function handleRegenerate() {
     if (
       !confirm(
-        'Weet je zeker dat je de API-key wilt regenereren? Alle actieve extensies verliezen direct toegang totdat je de nieuwe key configureert.'
+        'Weet je zeker dat je de API-key wilt regenereren? De oude key blijft 24 uur geldig, daarna weigeren extensies met de oude key.'
       )
     ) {
       return;

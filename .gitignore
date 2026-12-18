@@ -63,3 +63,9 @@ blob-report/
 
 # Internal pitch/business material — kept local, not version-controlled
 pitch/
+
+# Campaign generator scratch (previews, not part of the kit)
+docs/media/source/__pycache__/
+docs/media/source/small*.png
+docs/media/source/w*.png
+docs/media/source/m*.png

@@ -49,6 +49,24 @@ async function main() {
   const fromPdf = await Extract.extractFile(file(pdf, 'scan.pdf', 'application/pdf'));
   assert(fromPdf.extracted && fromPdf.text.includes('111222333'), 'pdf literal string extracted');
 
+  const compressed = zlib.deflateSync(Buffer.from('BT (BSN 111222333) Tj ET'));
+  const pdfStream = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj << /Filter /FlateDecode >> stream\n'),
+    compressed,
+    Buffer.from('\nendstream\nendobj\n%%EOF'),
+  ]);
+  const zipped = await Extract.extractFile(file(pdfStream, 'compressed.pdf', 'application/pdf'));
+  assert(zipped.extracted && zipped.text.includes('111222333'), 'reads PDF zlib stream with header and trailer');
+
+  for (const [label, body] of [
+    ['no readable text', '%PDF-1.4\n%%EOF'],
+    ['broken compressed data', '<< /Filter /FlateDecode >> stream\ninvalid\nendstream'],
+    ['unsupported page', '<< /Length 8 >> stream\nBT ET\nendstream'],
+  ]) {
+    const result = await Extract.extractFile(file(Buffer.from(body), 'input.pdf', 'application/pdf'));
+    assert(!result.extracted && !result.text, label + ' triggers document policy');
+  }
+
   const png = await Extract.extractFile(file(Buffer.from('not a document'), 'foto.png', 'image/png'));
   assert(png.kind === null && png.extracted === false, 'images are ignored');
 

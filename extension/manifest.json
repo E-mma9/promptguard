@@ -2,21 +2,17 @@
   "manifest_version": 3,
   "name": "PromptGuard",
   "short_name": "PromptGuard",
-  "version": "0.2.0",
-  "description": "Shadow AI monitor voor het Nederlandse MKB. Detecteert lokaal welke gevoelige data medewerkers in AI-tools plakken.",
+  "version": "0.2.1",
+  "description": "Herken gevoelige gegevens in AI-chats. Vervang herkende velden vóór verzending en controleer bestanden lokaal.",
   "author": "PromptGuard",
-  "homepage_url": "https://promptguard.nl",
   "minimum_chrome_version": "116",
-
   "permissions": [
     "storage",
     "alarms"
   ],
-
   "storage": {
     "managed_schema": "managed_schema.json"
   },
-
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
@@ -30,12 +26,13 @@
     "https://www.perplexity.ai/*",
     "https://you.com/*"
   ],
-
   "background": {
     "service_worker": "src/background.js",
-    "scripts": ["src/payload.js", "src/background.js"]
+    "scripts": [
+      "src/payload.js",
+      "src/background.js"
+    ]
   },
-
   "content_scripts": [
     {
       "matches": [
@@ -59,12 +56,13 @@
         "src/payload.js",
         "src/content.js"
       ],
-      "css": ["src/content.css"],
+      "css": [
+        "src/content.css"
+      ],
       "run_at": "document_idle",
       "all_frames": false
     }
   ],
-
   "action": {
     "default_popup": "src/popup.html",
     "default_title": "PromptGuard",
@@ -75,24 +73,21 @@
       "128": "icons/icon-128.png"
     }
   },
-
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self';"
   },
-
   "options_page": "src/options.html",
-
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-
   "browser_specific_settings": {
     "gecko": {
       "id": "promptguard@local.dev",
       "strict_min_version": "128.0"
     }
-  }
+  },
+  "version_name": "0.2.1-rc.1"
 }

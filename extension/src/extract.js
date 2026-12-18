@@ -39,12 +39,12 @@
     return s.length > MAX_TEXT ? s.slice(0, MAX_TEXT) : s;
   }
 
-  async function inflateRaw(bytes) {
+  async function inflateRaw(bytes, format = 'deflate-raw') {
     if (!bytes || bytes.length === 0) return new Uint8Array();
     if (typeof DecompressionStream !== 'function') {
       throw new Error('no-inflate');
     }
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
     const buf = await new Response(stream).arrayBuffer();
     if (buf.byteLength > MAX_INFLATE) throw new Error('inflate-cap');
     return new Uint8Array(buf);
@@ -166,6 +166,31 @@
     return out.join(' ');
   }
 
+  function ascii85(source) {
+    const data = source.replace(/\s/g, '').replace(/^<~/, '');
+    if (!data.endsWith('~>')) throw new Error('incomplete-ascii85');
+    const out = new Uint8Array(Math.min(MAX_INFLATE, data.length * 4));
+    let n = 0, acc = 0, used = 0;
+    function write(count) {
+      if (acc > 0xffffffff || n + count > out.length) throw new Error('ascii85-range');
+      for (let j = 0; j < count; j++) out[n++] = acc >>> (24 - 8 * j);
+      used = acc = 0;
+    }
+    for (const c of data.slice(0, -2)) {
+      if (c === 'z' && !used) { write(4); continue; }
+      const d = c.charCodeAt(0) - 33;
+      if (d < 0 || d > 84) throw new Error('invalid-ascii85');
+      acc = acc * 85 + d;
+      if (++used === 5) write(4);
+    }
+    if (used === 1) throw new Error('invalid-ascii85');
+    if (used) {
+      for (let i = used; i < 5; i++) acc = acc * 85 + 84;
+      write(used - 1);
+    }
+    return out.subarray(0, n);
+  }
+
   async function pdfText(buf) {
     const bytes = new Uint8Array(buf);
     const raw = latin1(bytes);
@@ -179,10 +204,17 @@
       let data = part.slice(idx + 'stream'.length).replace(/^\r?\n/, '');
       if (/FlateDecode/.test(header)) {
         try {
-          const inflated = await inflateRaw(bytesFromLatin1(data));
-          data = latin1(inflated);
+          const encoded = /ASCII85Decode/.test(header);
+          const compressed = encoded ? ascii85(data) : bytesFromLatin1(data);
+          try {
+            data = latin1(await inflateRaw(compressed, 'deflate'));
+          } catch (error) {
+            if (encoded || !/[\r\n]$/.test(data)) throw error;
+            const trimmed = data.replace(/(?:\r\n|\r|\n)$/, '');
+            data = latin1(await inflateRaw(bytesFromLatin1(trimmed), 'deflate'));
+          }
         } catch (e) {
-          continue;
+          throw new Error('unreadable-stream');
         }
       }
       const text = operatorsToText(data);
@@ -220,7 +252,10 @@
       let text = '';
       if (kind === 'docx') text = await docxText(buf);
       else if (kind === 'xlsx') text = await xlsxText(buf);
-      else if (kind === 'pdf') text = await pdfText(buf);
+      else if (kind === 'pdf') {
+        text = await pdfText(buf);
+        if (!text.trim()) return { kind, text: '', extracted: false, reason: 'no-readable-text' };
+      }
       return { kind, text, extracted: true };
     } catch (e) {
       return { kind, text: '', extracted: false, reason: 'extract-failed' };
@@ -238,3 +273,4 @@
 
   return { extractFile, sensitiveFiles, kindOf, MAX_FILE, MAX_TEXT };
 });
+

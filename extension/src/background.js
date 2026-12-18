@@ -311,7 +311,7 @@ async function handleDetection(payload) {
   await chrome.storage.local.set({ [QUEUE_KEY]: queue, [RECENT_KEY]: recent, [STATS_KEY]: stats });
 
   // Live badge on the toolbar
-  chrome.action.setBadgeBackgroundColor({ color: '#dc2626' }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ color: '#0f766e' }).catch(() => {});
   chrome.action.setBadgeText({ text: String(Math.min(stats.totalEvents, 999)) }).catch(() => {});
 
   // Await the POST before this message handler returns. The service worker
